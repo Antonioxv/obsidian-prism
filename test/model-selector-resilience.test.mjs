@@ -746,8 +746,16 @@ test('Scenario 5 (多触发器分屏 + 自定义模型 + 双 Observer 防互激 
   for (let i = 0; i < 20; i++) mo.trigger([{ type: 'childList', target: glyphNode, addedNodes: [] }]);
   assert.equal(ctl.getState().perfStats.executedScans, baseScans, 'Ignored glyph mutations must execute 0 scans');
 
-  for (let i = 0; i < 30; i++) mo.trigger([{ type: 'childList', target: flashRow.row, addedNodes: [] }]);
-  const afterImmediate = ctl.getState().perfStats.executedScans;
+  const origDateNow = Date.now;
+  const burstNow = origDateNow();
+  Date.now = () => burstNow;
+  let afterImmediate;
+  try {
+    for (let i = 0; i < 30; i++) mo.trigger([{ type: 'childList', target: flashRow.row, addedNodes: [] }]);
+    afterImmediate = ctl.getState().perfStats.executedScans;
+  } finally {
+    Date.now = origDateNow;
+  }
   assert.ok(afterImmediate <= baseScans + 1, `Expected at most 1 immediate scan on open, got ${afterImmediate - baseScans}`);
   await new Promise((r) => setTimeout(r, 60));
   const afterWindow = ctl.getState().perfStats.executedScans;
